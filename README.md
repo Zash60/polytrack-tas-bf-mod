@@ -1,74 +1,63 @@
-# TAS+BF — mod PML compacto (mobile)
+# TAS+BF — mod PML compacto (mobile) v1.1
 
-Mod do PolyModLoader (PML) p/ PolyTrack **0.6.3**: extrair o WR de uma pista
-como seed, editar os toggles na mão (TAS manual) e gerar candidatos de
-bruteforce (BF). UI pensada p/ celular: botão flutuante pequeno **TAS** no
-canto superior direito (não cobre os controles do jogo) que abre um painel
-inferior (bottom-sheet) recolhível, botões grandes (≥48px) e texto legível.
+Mod do PolyModLoader (PML) p/ PolyTrack **0.6.3**: extrair o WR como seed,
+editar toggles (TAS manual), **BF total** (avalia candidatos na física real
+dentro do jogo) e **speed do jogo** (0.1x–3x). UI menor: botão flutuante
+40px, painel inferior recolhível (54vh), botões 34px.
 
 **Nada é enviado ao leaderboard.** O mod bloqueia uploads do jogo p/
 `leaderboard`/`verifyRecordings` enquanto estiver carregado.
 
+## Instalar / atualizar no PML
+
+Import pela URL base (mesma de sempre, agora aponta p/ 1.1.0):
+
+```
+https://cdn.jsdelivr.net/gh/Zash60/polytrack-tas-bf-mod@main
+```
+
+Se já tinha a 1.0.0, remova/recarregue o mod p/ pegar a 1.1.0.
+
+## Uso
+
+1. **Abra uma pista no jogo** (o mod captura o payload `Init` do simulation
+   worker — sem isso o BF não roda; o painel mostra `sim ✓`).
+2. **1·WR** — cole o track code (`PolyTrack2…`) ou trackId; o WR vira a seed
+   (e o track code é convertido p/ o formato que o worker aceita).
+   Sem colar nada, o BF usa a pista aberta no jogo.
+3. **2·TAS** — editar toggles (−10/−1/+1/+10, ✕), pulso 1ms, importar/exportar.
+4. **3·BF** — sigma + workers (1–4) → **▶ BF total**. Ele confirma a seed na
+   física, depois muta e avalia em loop; best atualiza ao vivo, sigma cai
+   sozinho no platô. **■ Parar** encerra. **Best → TAS** / **Copiar best**.
+5. **Speed** (topo do painel) — 0.1x/0.25x/0.5x/1x/2x/3x no relógio do
+   simulation worker do jogo (mixin + msg interna). Vale p/ corrida e replay.
+
+## Como o BF total funciona
+
+Protocolo real do `simulation_worker` 0.6.3 (verificado fora do jogo com o
+bundle oficial): `Init{0}` → `CreateCar{3, trackData=save string,
+carRecording=replay code}` → `StartCar{5, targetSimulationTimeFrames}` →
+`UpdateResult{10, carStateBuffers}` (finishFrames no buffer de 227B).
+O mod captura o `Init` (trackParts etc.) do worker do jogo e sobe workers
+próprios não-realtime via `getSimURL()` do PML. Candidato só é avaliado até
+o best atual (DNF = descartado). Ganho só entra se `finishFrames < best`.
+
+## Limitações honestas
+
+- **Velocidade no celular:** ~1 eval/s em pista curta (5,7s) por worker,
+  menos em pista longa. Workers a mais ajudam até o limite de núcleos/RAM.
+  BF sério continua sendo no PC; aqui é p/ ganhar ms sem sair do jogo.
+- Precisa abrir uma pista antes (captura do sim) e a seed tem que ser da
+  mesma pista do track code/pista aberta, senão a seed "não termina".
+- Speed mexe no relógio do sim; a renderização pode interpolar estranho em
+  0.1x/3x. Não testado no aparelho ainda — se o mixin falhar numa versão
+  futura do jogo, o speed simplesmente não faz efeito (BF continua).
+- Só PolyTrack 0.6.3 / códigos `PolyTrack2`.
+
 ## Estrutura
 
 ```
-tas-bf-mod/
-  manifest.json          { name, author, id: "tasbf", latest: { "0.6.3": "1.0.0" } }
-  1.0.0/
-    version.json         { targets: ["0.6.3"], dependencies: [], main: "main.mod.js" }
-    main.mod.js          o mod inteiro (sem dependências)
+manifest.json          latest 0.6.3 -> 1.1.0
+1.1.0/main.mod.js      o mod inteiro (sem dependências)
+1.0.0/                 versão anterior (só gerava candidatos)
 ```
-
-## Instalar no PML
-
-O PML importa mods por **URL base da pasta do mod** (a pasta que contém o
-`manifest.json` na raiz). Formatos verificados em mods reais:
-
-- Hospedado no CDN do PML via GitHub: `https://cdn.polymodloader.com/cb/<user>/<repo>/<branch>`
-  (ex.: o próprio PolyTypes vem de `cdn.polymodloader.com/cb/PolyTrackMods/PolyModLoader/0.6.3/…`).
-- Hospedagem própria (GitHub Pages etc.): a URL da pasta publicada, ex.
-  `https://zash60.github.io/replayviewer/` (replayviewer) ou
-  `https://mods.jadestone.dev/THREElib/main` (THREElib).
-
-Ou seja: **precisa hospedar esta pasta** (subir p/ um repo GitHub e usar a URL
-`cb/...` ou GitHub Pages) e colar essa URL base no import do PML. Sem
-hospedagem, dá p/ servir a pasta localmente (ex.: `python3 -m http.server`
-na pasta `tas-bf-mod/`, ou extrair o `tas-bf-mod.tar.gz` num servidor
-qualquer) e importar pela URL local — o PML precisa alcançar
-`<url>/manifest.json` e `<url>/1.0.0/main.mod.js`.
-
-## Uso (mobile)
-
-Toque no botão **TAS** (canto superior direito) p/ abrir/fechar o painel.
-
-1. **1·WR** — cole o track code (`PolyTrack2…`) ou o trackId (sha256).
-   Mostra o top 5 do leaderboard; o WR vira a seed automaticamente
-   (ou toque "Usar seed" em outra run).
-2. **2·TAS** — lista de toggles (canal + frame em ms; 1 frame = 1ms).
-   Cada toggle tem botões **−10 −1 +1 +10** e **✕** (remover). Filtre por
-   canal (cima/direita/baixo/esquerda/reset). Adicione **pulso de 1ms**
-   escolhendo canal + frame. **Exportar + copiar** gera o replay code;
-   também dá p/ colar um replay code e carregar como seed.
-3. **3·BF** — escolha sigma (ms) e quantidade, **Gerar candidatos**.
-   Cada candidato é uma mutação da seed (shift gaussiano de toggle, pulso
-   1ms, remover toggle). Copie o code ou mande p/ aba TAS p/ editar.
-
-## Limitações honestas (v1)
-
-- **O BF não avalia candidatos dentro do jogo.** Avaliar de verdade exigiria
-  dirigir o simulation worker do jogo (`simulation_worker.bundle.js`,
-  protocolo `messageType 0` com trackParts etc.), que não está implementado
-  nesta versão. Aqui o BF é um **gerador de candidatos exportáveis**: teste
-  cada code manualmente (replayviewer/TAS) ou rode o BF de verdade no PC.
-  Não finja que um candidato é PB sem testar.
-- Só PolyTrack 0.6.3 / códigos `PolyTrack2`.
-- A busca de WR depende da API `vps.kodub.com/v6` (mesma do jogo) e de rede.
-- Lista de toggles mostra no máximo 300 linhas por vez (use o filtro).
-
-## Formatos (referência)
-
-- Track code: `PolyTrack2` + base62 (A–Z a–z 0–9, bits LSB-first; valor com
-  `(v & 30) == 30` ocupa 5 bits, senão 6) de zlib de (base62 de zlib de
-  metadados + dados da pista). `trackId = sha256(dados da pista)`.
-- Replay: zlib + base64url; 5 canais (up/right/down/left/reset), cada um
-  `count` 3 bytes LE + toggles em delta 3 bytes LE.
