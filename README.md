@@ -1,4 +1,4 @@
-# TAS+BF — mod PML compacto (mobile) v1.1
+# TAS+BF — mod PML compacto (mobile) v1.1.1
 
 Mod do PolyModLoader (PML) p/ PolyTrack **0.6.3**: extrair o WR como seed,
 editar toggles (TAS manual), **BF total** (avalia candidatos na física real
@@ -61,3 +61,6 @@ manifest.json          latest 0.6.3 -> 1.1.0
 1.1.0/main.mod.js      o mod inteiro (sem dependências)
 1.0.0/                 versão anterior (só gerava candidatos)
 ```
+
+## v1.1.1
+Fix Android: speed não usa mais mixin do PML (token do bundle sim difere no Android e derrubava o load); relógio virtual é injetado reescrevendo o blob do worker, com fallback sem quebrar UI/BF.
